@@ -15,7 +15,7 @@ class RPTSupportPrivacyStaticTests(unittest.TestCase):
         about = ABOUT_VIEW.read_text()
 
         self.assertIn('Text("Support, Privacy & Terms")', about)
-        self.assertIn('mailto:moorem88@gmail.com?subject=RPT%20Support', about)
+        self.assertIn('mailto:itsmichaelmade@gmail.com?subject=RPT%20Support', about)
         self.assertIn('title: "Email the Developer"', about)
         self.assertIn('AppStoreReleasePlan.supportURL', about)
         self.assertIn('AppStoreReleasePlan.privacyURL', about)
@@ -28,14 +28,14 @@ class RPTSupportPrivacyStaticTests(unittest.TestCase):
 
     def test_public_support_document_uses_in_app_contact(self):
         support = SUPPORT_DOC.read_text()
-        self.assertIn("moorem88@gmail.com", support)
+        self.assertIn("itsmichaelmade@gmail.com", support)
         self.assertIn("Restore Purchases", support)
         self.assertIn("RPT Privacy Policy", support)
 
     def test_privacy_policy_matches_current_release_claims(self):
         policy = PRIVACY_POLICY.read_text()
 
-        self.assertIn("Email: moorem88@gmail.com", policy)
+        self.assertIn("Email: itsmichaelmade@gmail.com", policy)
 
         required_claims = [
             "RPT does not require an account",
