@@ -1,6 +1,6 @@
 # RPT Support
 
-Need help with RPT, found a bug, or have a feature suggestion? Email [moorem88@gmail.com](mailto:moorem88@gmail.com?subject=RPT%20Support).
+Need help with RPT, found a bug, or have a feature suggestion? Email [itsmichaelmade@gmail.com](mailto:itsmichaelmade@gmail.com?subject=RPT%20Support).
 
 To help diagnose an issue, include:
 
