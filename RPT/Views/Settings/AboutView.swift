@@ -61,7 +61,7 @@ struct AboutView: View {
                         url: AppStoreReleasePlan.supportURL
                     )
 
-                    if let emailURL = URL(string: "mailto:moorem88@gmail.com?subject=RPT%20Support") {
+                    if let emailURL = URL(string: "mailto:itsmichaelmade@gmail.com?subject=RPT%20Support") {
                         linkRow(
                             icon: "envelope.fill",
                             title: "Email the Developer",
