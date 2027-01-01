@@ -286,6 +286,7 @@ class ExerciseManager {
             instructions: exercise.instructions
         )
 
+        let keptLogs = keepUnloadedLogs(of: exercise, movingTo: category)
         exercise.name = name
         exercise.category = category
         exercise.primaryMuscleGroups = primaryMuscleGroups
@@ -303,8 +304,17 @@ class ExerciseManager {
             exercise.secondaryMuscleGroups = original.secondary
             exercise.instructions = original.instructions
             exercise.isArchived = true
+            keptLogs.forEach { $0.keepsUnloadedLog = false }
             return .persistenceFailure
         }
+    }
+
+    /// Sets logged without added weight are only valid to log under the
+    /// bodyweight category. Before an exercise leaves that category, each
+    /// such set is marked so it stays in history. Returns the marked sets.
+    private func keepUnloadedLogs(of exercise: Exercise, movingTo category: ExerciseCategory) -> [ExerciseSet] {
+        guard exercise.category == .bodyweight, category != .bodyweight else { return [] }
+        return exercise.sets.filter { $0.keepUnloadedLog() }
     }
     
     @discardableResult
@@ -329,6 +339,7 @@ class ExerciseManager {
             uniqueKeysWithValues: referencedTemplates.map { ($0.id, $0.exercises) }
         )
 
+        let keptLogs = keepUnloadedLogs(of: exercise, movingTo: category)
         exercise.name = sanitizedName
         exercise.category = category
         exercise.primaryMuscleGroups = primaryMuscleGroups
@@ -352,6 +363,7 @@ class ExerciseManager {
             exercise.primaryMuscleGroups = originalPrimaryMuscles
             exercise.secondaryMuscleGroups = originalSecondaryMuscles
             exercise.instructions = originalInstructions
+            keptLogs.forEach { $0.keepsUnloadedLog = false }
             restoreTemplateExercises(
                 from: originalTemplateExercisesById,
                 across: referencedTemplates

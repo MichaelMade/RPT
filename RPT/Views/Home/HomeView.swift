@@ -633,6 +633,8 @@ struct HomeView: View {
     }
 
     private func startTemplateWorkout(_ template: WorkoutTemplate) {
+        // Never start over a saved draft the session has not picked up.
+        session.restoreResumableWorkout()
         if session.resumableWorkout != nil {
             pendingTemplate = template
             showingReplaceDialog = true
@@ -652,6 +654,7 @@ struct HomeView: View {
     }
 
     private func startNewWorkout() {
+        session.restoreResumableWorkout()
         if session.resumableWorkout != nil {
             pendingTemplate = nil
             showingReplaceDialog = true

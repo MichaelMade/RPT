@@ -115,3 +115,31 @@ struct TemplateRepRange: Codable, Hashable {
     var maxReps: Int
     var percentageOfFirstSet: Double? // For RPT calculations
 }
+
+extension TemplateRepRange {
+    /// The most reps the template editor offers for an ordinary range.
+    static let standardEditableRepLimit = 30
+
+    /// The most reps the editor should offer for `ranges`. A template saved
+    /// from a workout keeps whatever was logged, which can be well above
+    /// the standard limit, so the limit stretches to hold those values.
+    /// Work it out once when editing starts, so that stepping a value down
+    /// does not lower the ceiling with it.
+    static func editableRepLimit(for ranges: [TemplateRepRange]) -> Int {
+        ranges.reduce(standardEditableRepLimit) { limit, range in
+            max(limit, range.minReps, range.maxReps)
+        }
+    }
+
+    /// Bounds for editing `minReps`. Always a valid range.
+    static func editableMinReps(limit: Int) -> ClosedRange<Int> {
+        1...max(1, limit)
+    }
+
+    /// Bounds for editing `maxReps`. Always a valid range, whatever
+    /// `minReps` holds: building an inverted `ClosedRange` traps.
+    func editableMaxReps(limit: Int) -> ClosedRange<Int> {
+        let lowerBound = max(1, minReps)
+        return lowerBound...max(lowerBound, limit)
+    }
+}

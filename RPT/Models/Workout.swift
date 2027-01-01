@@ -97,10 +97,11 @@ final class Workout {
             .reduce(0.0) { $0 + ($1.exactPounds * Double($1.reps)) }
     }
 
-    // Calculate completed reps for bodyweight working sets
+    // Calculate completed reps for bodyweight working sets. A logged set
+    // with no weight counts even if its exercise has changed category.
     var totalBodyweightReps: Int {
         sets
-            .filter { $0.isCompletedWorkingSet && $0.exercise?.category == .bodyweight }
+            .filter { $0.isCompletedWorkingSet && ($0.weight == 0 || $0.exercise?.category == .bodyweight) }
             .reduce(0) { $0 + $1.reps }
     }
 
@@ -380,7 +381,8 @@ final class Workout {
             guard let firstSet = workingSets.first else { continue }
             let originalFirstLoad = firstSet.load(in: unit)
 
-            let shouldPreserveBodyweightLoads = firstSet.weight == 0 && exercise.category == .bodyweight
+            // Only a set logged at bodyweight can be here with no weight.
+            let shouldPreserveBodyweightLoads = firstSet.weight == 0
             guard shouldPreserveBodyweightLoads || firstSet.weight > 0 else { continue }
 
             var newFirstSetLoad = 0.0

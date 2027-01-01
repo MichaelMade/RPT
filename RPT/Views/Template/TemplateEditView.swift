@@ -279,6 +279,12 @@ struct TemplateExerciseEditorSheet: View {
     @State private var repRanges: [TemplateRepRange] = []
     @State private var notes: String = ""
 
+    /// Taken from the ranges as they were opened, so a high-rep range saved
+    /// from a workout stays editable and keeps its values.
+    private var repLimit: Int {
+        TemplateRepRange.editableRepLimit(for: templateExercise.repRanges)
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -299,13 +305,13 @@ struct TemplateExerciseEditorSheet: View {
                                 .foregroundStyle(Theme.textSecondary)
 
                             HStack {
-                                Stepper("Min \(range.minReps)", value: $range.minReps, in: 1...30)
+                                Stepper("Min \(range.minReps)", value: $range.minReps, in: TemplateRepRange.editableMinReps(limit: repLimit))
                                     .font(.system(size: 14))
                                     .monospacedDigit()
                             }
 
                             HStack {
-                                Stepper("Max \(range.maxReps)", value: $range.maxReps, in: range.minReps...30)
+                                Stepper("Max \(range.maxReps)", value: $range.maxReps, in: range.editableMaxReps(limit: repLimit))
                                     .font(.system(size: 14))
                                     .monospacedDigit()
                             }

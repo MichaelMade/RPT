@@ -441,7 +441,10 @@ class ActiveWorkoutViewModel: ObservableObject {
         let originalLoad = set.storedLoad
         let originalReps = set.reps
         let originalRPE = set.rpe
-        let originalCompletedAt = set.completedAt
+        let originalLogState = set.logState
+        // A set logged at bodyweight before its exercise changed category
+        // stays logged through an edit that leaves it unloaded.
+        let keepsUnloadedLog = set.weight == 0 && set.isCompletedLoggedSet && !set.hasCompletedValues
         set.setLoad(load, in: unit)
         set.reps = reps
         set.rpe = rpe
@@ -454,8 +457,9 @@ class ActiveWorkoutViewModel: ObservableObject {
             reps: reps,
             exerciseCategory: set.exercise?.category
         )
-        if !isComplete {
+        if !isComplete, !(keepsUnloadedLog && set.weight == 0 && reps > 0) {
             set.completedAt = .distantPast
+            set.keepsUnloadedLog = false
         }
 
         do {
@@ -464,7 +468,7 @@ class ActiveWorkoutViewModel: ObservableObject {
             set.restoreLoad(originalLoad)
             set.reps = originalReps
             set.rpe = originalRPE
-            set.completedAt = originalCompletedAt
+            set.restoreLogState(originalLogState)
             throw error
         }
 
