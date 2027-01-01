@@ -420,6 +420,10 @@ final class StoreMigrationTests: XCTestCase {
         // No set from an existing store claims to have been logged with
         // the unit on kilograms: that would close off the relabel.
         XCTAssertTrue(sets.allSatisfy { $0.loggedUnitRaw == nil && !$0.wasLoggedWithUnitOnKilograms })
+
+        // No set from an existing store comes back marked as a kept
+        // bodyweight log: old zero-weight placeholders must stay unlogged.
+        XCTAssertTrue(sets.allSatisfy { !$0.keepsUnloadedLog })
     }
 
     func testMigratedStoreAcceptsAKilogramSetAndReadsItBackExactly() throws {

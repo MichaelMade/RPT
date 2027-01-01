@@ -45,7 +45,11 @@ final class WorkoutSession: ObservableObject {
             activeWorkout = nil
         }
 
-        activeWorkout = stateManager.firstResumableWorkout(in: workoutManager.getIncompleteWorkouts())
+        activeWorkout = nextResumableWorkout()
+    }
+
+    private func nextResumableWorkout() -> Workout? {
+        stateManager.firstResumableWorkout(in: workoutManager.getIncompleteWorkouts())
     }
 
     /// Starts (and presents) a workout.
@@ -94,10 +98,13 @@ final class WorkoutSession: ObservableObject {
     }
 
     /// Clears session state after a workout was completed or discarded
-    /// inside the workout screen.
+    /// inside the workout screen, and brings back the most recent draft
+    /// that was put aside earlier. Home stays mounted under the workout
+    /// screen, so nothing else would look for that draft until the lifter
+    /// left the tab.
     func finishSession() {
-        activeWorkout = nil
         isPresentingWorkout = false
+        activeWorkout = nextResumableWorkout()
     }
 
     /// Saves the current draft for later. Returns false on persistence failure.
@@ -115,6 +122,8 @@ final class WorkoutSession: ObservableObject {
     }
 
     /// Deletes the current draft. Returns false on persistence failure.
+    /// An older saved draft takes its place, so it stays reachable even if
+    /// the workout meant to replace the discarded one cannot be started.
     @discardableResult
     func discardCurrent() -> Bool {
         guard let workout = resumableWorkout else { return true }
@@ -124,7 +133,7 @@ final class WorkoutSession: ObservableObject {
         }
 
         stateManager.markWorkoutAsDiscarded(workout.id)
-        activeWorkout = nil
+        activeWorkout = nextResumableWorkout()
         isPresentingWorkout = false
         return true
     }

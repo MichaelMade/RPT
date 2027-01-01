@@ -14,7 +14,7 @@ forward. That is how `ExerciseSet.orderIndex`,
 `UserSettings.autoStartRestTimerEnabled`, `UserSettings.weeklyWorkoutGoal`,
 `Exercise.isArchived`, `ExerciseSet.loadValue` / `loadUnitRaw`,
 `ExerciseSet.relabeledFromPounds` and `ExerciseSet.loggedUnitRaw` reached
-existing users.
+existing users. `ExerciseSet.keepsUnloadedLog` is added the same way.
 
 Lightweight migration only handles additive changes. Anything else makes
 `ModelContainer` throw at launch, and the app shows the storage-unavailable
@@ -73,6 +73,17 @@ set logged in kilograms keeps its exact value in the new optional
 `loadValue` with its unit in `loadUnitRaw`, and `weight` holds the nearest
 whole pound. Nothing that existed was retyped, and no existing row is
 rewritten when the lifter changes unit.
+
+## Sets logged without weight
+
+RPT 1.x put a timestamp on every planned set, so a zero-weight set with a
+`completedAt` is not proof that anyone performed it. Such a set counts as
+logged when its exercise is in the bodyweight category, or when the set
+carries its own evidence: `loggedUnitRaw`, which only an explicit log
+writes, or `keepsUnloadedLog`. `ExerciseManager` sets `keepsUnloadedLog` on
+an exercise's logged zero-weight sets just before moving it out of the
+bodyweight category, in the same save. Any new path that changes
+`Exercise.category` has to do the same, or those sets drop out of history.
 
 ## Rewriting stored values
 

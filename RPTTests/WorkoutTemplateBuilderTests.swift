@@ -54,6 +54,45 @@ final class WorkoutTemplateBuilderTests: XCTestCase {
     func testEmptyWorkoutProducesNoExercises() {
         XCTAssertTrue(WorkoutTemplateBuilder.templateExercises(from: Workout(name: "Empty")).isEmpty)
     }
+
+    // MARK: - Editing the ranges that were built
+
+    func testHighRepSetSavedAsTemplateStaysEditable() throws {
+        let pushUps = Exercise(name: "Push-up", category: .bodyweight, primaryMuscleGroups: [.chest])
+        let workout = Workout(name: "Conditioning", isCompleted: true)
+        _ = workout.addSet(exercise: pushUps, weight: 0, reps: 40)
+        _ = workout.addSet(exercise: pushUps, weight: 0, reps: 10)
+
+        let ranges = try XCTUnwrap(WorkoutTemplateBuilder.templateExercises(from: workout).first).repRanges
+        let limit = TemplateRepRange.editableRepLimit(for: ranges)
+
+        XCTAssertEqual(ranges.map(\.minReps), [40, 10], "The logged reps are kept as they were")
+        XCTAssertEqual(limit, 42)
+        XCTAssertEqual(TemplateRepRange.editableMinReps(limit: limit), 1...42)
+        XCTAssertEqual(ranges[0].editableMaxReps(limit: limit), 40...42)
+        XCTAssertEqual(ranges[1].editableMaxReps(limit: limit), 10...42)
+    }
+
+    func testOrdinaryRangesKeepTheStandardEditorLimit() {
+        let (workout, _) = makeLoggedWorkout()
+        let ranges = WorkoutTemplateBuilder.templateExercises(from: workout).flatMap(\.repRanges)
+
+        XCTAssertEqual(TemplateRepRange.editableRepLimit(for: ranges), 30)
+        XCTAssertEqual(TemplateRepRange.editableRepLimit(for: []), 30)
+        XCTAssertEqual(ranges[0].editableMaxReps(limit: 30), 5...30)
+    }
+
+    func testEditorBoundsAreValidForAnyStoredRange() {
+        let aboveLimit = TemplateRepRange(setNumber: 1, minReps: 50, maxReps: 52, percentageOfFirstSet: nil)
+        XCTAssertEqual(aboveLimit.editableMaxReps(limit: 30), 50...50)
+
+        let inverted = TemplateRepRange(setNumber: 1, minReps: 12, maxReps: 8, percentageOfFirstSet: nil)
+        XCTAssertEqual(inverted.editableMaxReps(limit: 30), 12...30)
+
+        let negative = TemplateRepRange(setNumber: 1, minReps: -3, maxReps: 0, percentageOfFirstSet: nil)
+        XCTAssertEqual(negative.editableMaxReps(limit: 30), 1...30)
+        XCTAssertEqual(TemplateRepRange.editableMinReps(limit: 0), 1...1)
+    }
 }
 
 @MainActor

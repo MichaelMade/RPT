@@ -50,6 +50,11 @@ final class ExerciseSet {
     /// lifter was training in, which is what tells a deliberate pound
     /// entry from an old bare number.
     var loggedUnitRaw: String? = nil
+    /// True for a set that was logged without added weight and whose
+    /// exercise has since left the bodyweight category. The set keeps
+    /// counting as logged, whatever category its exercise has now. Written
+    /// by `keepUnloadedLog()`; `false` on every other set.
+    var keepsUnloadedLog: Bool = false
 
     @Relationship(deleteRule: .nullify)
     var exercise: Exercise?
@@ -104,7 +109,29 @@ final class ExerciseSet {
     }
 
     var isCompletedLoggedSet: Bool {
-        hasCompletedValues && completedAt != .distantPast
+        (hasCompletedValues || holdsUnloadedLog) && completedAt != .distantPast
+    }
+
+    /// Whether this set, on its own evidence, was logged without added
+    /// weight. `hasCompletedValues` decides whether a set may be logged
+    /// under its exercise's current category; this keeps a log that was
+    /// valid when it was made.
+    ///
+    /// A timestamp alone is not that evidence: RPT 1.x stamped every
+    /// planned set, so an old store holds untouched zero-weight rows that
+    /// carry one. `loggedUnitRaw` is evidence, because only an explicit
+    /// log writes it. It also covers sets hidden by a category change made
+    /// before `keepsUnloadedLog` existed.
+    private var holdsUnloadedLog: Bool {
+        weight == 0
+            && reps > 0
+            && completedAt != .distantPast
+            && (keepsUnloadedLog || loggedUnitRaw != nil)
+    }
+
+    /// Whether zero weight on this set reads as bodyweight.
+    private var readsAsBodyweight: Bool {
+        weight <= 0 && (exercise?.category == .bodyweight || holdsUnloadedLog)
     }
 
     var isCompletedWorkingSet: Bool {
@@ -160,7 +187,7 @@ final class ExerciseSet {
         let safeReps = max(0, reps)
         let repsText = safeReps == 1 ? "1 rep" : "\(safeReps) reps"
 
-        if weight <= 0, exercise?.category == .bodyweight {
+        if readsAsBodyweight {
             return "BW × \(repsText)"
         }
 
@@ -268,7 +295,7 @@ extension ExerciseSet {
     /// no added load, and `empty` when nothing has been entered.
     func loadText(in unit: WeightUnit, empty: String = "—") -> String {
         if weight <= 0 {
-            return exercise?.category == .bodyweight ? "BW" : empty
+            return readsAsBodyweight ? "BW" : empty
         }
         return writtenLoad(in: unit)
     }
@@ -422,16 +449,33 @@ extension ExerciseSet {
         let completedAt: Date
         let loggedUnitRaw: String?
         let relabeledFromPounds: Int?
+        let keepsUnloadedLog: Bool
     }
 
     var logState: LogState {
-        LogState(completedAt: completedAt, loggedUnitRaw: loggedUnitRaw, relabeledFromPounds: relabeledFromPounds)
+        LogState(
+            completedAt: completedAt,
+            loggedUnitRaw: loggedUnitRaw,
+            relabeledFromPounds: relabeledFromPounds,
+            keepsUnloadedLog: keepsUnloadedLog
+        )
     }
 
     func restoreLogState(_ state: LogState) {
         completedAt = state.completedAt
         loggedUnitRaw = state.loggedUnitRaw
         relabeledFromPounds = state.relabeledFromPounds
+        keepsUnloadedLog = state.keepsUnloadedLog
+    }
+
+    /// Records on the set itself that it was logged without added weight,
+    /// so the log outlives a change of its exercise's category. Call it
+    /// before that change. Returns whether the set was newly marked.
+    @discardableResult
+    func keepUnloadedLog() -> Bool {
+        guard weight == 0, isCompletedLoggedSet, !keepsUnloadedLog else { return false }
+        keepsUnloadedLog = true
+        return true
     }
 
     /// Records that the lifter performed this set, at the load it shows,
@@ -445,11 +489,13 @@ extension ExerciseSet {
         completedAt = date
         loggedUnitRaw = unit.rawValue
         relabeledFromPounds = nil
+        keepsUnloadedLog = false
     }
 
     /// Takes the log back. The load stays as it is.
     func markUnlogged() {
         completedAt = .distantPast
         loggedUnitRaw = nil
+        keepsUnloadedLog = false
     }
 }
