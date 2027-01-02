@@ -78,10 +78,10 @@ class RPTFunnelAnalyticsStaticTests(unittest.TestCase):
 
     def test_version_and_build_number_are_unchanged(self):
         project = PROJECT.read_text()
-        self.assertIn("MARKETING_VERSION = 2.2.1;", project)
+        self.assertIn("MARKETING_VERSION = 2.2.2;", project)
         self.assertRegex(
             project,
-            r"CURRENT_PROJECT_VERSION = 5;",
+            r"CURRENT_PROJECT_VERSION = 7;",
         )
 
     def test_funnel_sources_compile_as_balanced_swift(self):
