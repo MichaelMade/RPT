@@ -24,7 +24,7 @@ private enum ExerciseTextFormatter {
 }
 
 @Model
-final class Exercise {
+final class Exercise: Hashable {
     var name: String
     var category: ExerciseCategory
     var primaryMuscleGroups: [MuscleGroup]
